@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - {{ title }} | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="surface-card p-5 text-center mx-auto" style="max-width: 560px;">
+    <div class="display-3 fw-bold text-primary mb-2">{{ code }}</div>
+    <h1 class="h4 fw-bold mb-2">{{ title }}</h1>
+    <p class="text-secondary mb-4">{{ message }}</p>
+    <div class="d-flex justify-content-center gap-2">
+      <a href="{{ url_for('index') }}" class="btn btn-navy">Back to Home</a>
+      <a href="{{ url_for('search') }}" class="btn btn-outline-navy">Smart Search</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Rural Employment & Skill Development Resource Finder | Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section py-5">
+  <div class="hero-bg-image" aria-hidden="true"></div>
+  <div class="container hero-content">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="hero-title mb-3">
+          Rural Employment and Skill Development Resource Finder
+        </h1>
+        <p class="lead text-secondary mb-4" style="max-width: 56ch;">
+          Discover local jobs, practical skill training programmes, and verified Government of India employment schemes through a fast, algorithm-driven Information Retrieval System.
+        </p>
+
+        {% if not db_ok %}
+          <div class="alert alert-warning shadow-sm mb-4">
+            <i class="bi bi-database-exclamation me-2"></i>
+            <strong>Database connection unavailable.</strong> Run <code>python database/init_db.py</code> after configuring MySQL in <code>.env</code>.
+          </div>
+        {% endif %}
+
+        <!-- Global Search Bar with Live Trie Autocomplete -->
+        <form action="{{ url_for('search') }}" method="get" class="hero-search-card mb-3" role="search">
+          <div class="row g-2 align-items-center">
+            <div class="col-md-6 autocomplete-wrapper">
+              <div class="input-group">
+                <span class="input-group-text bg-transparent border-0 text-secondary">
+                  <i class="bi bi-search fs-5"></i>
+                </span>
+                <input
+                  type="text"
+                  name="q"
+                  class="form-control py-2"
+                  placeholder="Try &quot;soft&quot;, &quot;Python programming&quot;, &quot;solar&quot;..."
+                  autocomplete="off"
+                  data-autocomplete-scope="all"
+                  aria-label="Search jobs, skills, or government schemes">
+              </div>
+            </div>
+            <div class="col-md-3 border-start-md">
+              <select name="type" class="form-select py-2 text-secondary" aria-label="Resource type">
+                <option value="all">All Resources</option>
+                <option value="jobs">Jobs Only</option>
+                <option value="training">Skill Training</option>
+                <option value="schemes">Gov. Schemes</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-grid">
+              <button type="submit" class="btn btn-emerald py-2">
+                <i class="bi bi-search me-1"></i>Search
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small fw-semibold text-secondary">Quick try:</span>
+          <a href="{{ url_for('search', q='Software') }}" class="hero-quick-link"><i class="bi bi-code-slash"></i>Software</a>
+          <a href="{{ url_for('search', q='Python programming') }}" class="hero-quick-link"><i class="bi bi-terminal"></i>Python programming</a>
+          <a href="{{ url_for('search', q='Solar') }}" class="hero-quick-link"><i class="bi bi-sun"></i>Solar</a>
+          <a href="{{ url_for('search', q='MGNREGA') }}" class="hero-quick-link"><i class="bi bi-bank"></i>MGNREGA</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Portal Summary Metrics -->
+<section class="container" style="margin-top: -28px; position: relative; z-index: 1;">
+  <div class="row g-3">
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile d-flex align-items-center gap-3">
+        <div class="stat-icon stat-icon-navy"><i class="bi bi-briefcase-fill"></i></div>
+        <div>
+          <div class="stat-value">{{ counts.total_jobs }}</div>
+          <div class="stat-label">Active Job Listings</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile d-flex align-items-center gap-3">
+        <div class="stat-icon stat-icon-green"><i class="bi bi-mortarboard-fill"></i></div>
+        <div>
+          <div class="stat-value">{{ counts.total_trainings }}</div>
+          <div class="stat-label">Skill Programmes</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile d-flex align-items-center gap-3">
+        <div class="stat-icon stat-icon-navy"><i class="bi bi-bank2"></i></div>
+        <div>
+          <div class="stat-value">{{ counts.verified_schemes }}</div>
+          <div class="stat-label">Verified Gov. Schemes</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-tile d-flex align-items-center gap-3">
+        <div class="stat-icon stat-icon-green"><i class="bi bi-cpu-fill"></i></div>
+        <div>
+          <div class="stat-value">{{ ads_stats.inverted_index.unique_terms }}</div>
+          <div class="stat-label">Indexed Keywords</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Top Priority Jobs (Ranked by Manual Max Heap) -->
+<section class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+      <h2 class="h3 fw-bold mb-1">Top-Ranked Job Opportunities</h2>
+      <p class="text-secondary mb-0">Ordered dynamically using our custom <strong>Max Heap</strong> priority queue based on base priority, vacancies, salary, recency, and deadline.</p>
+    </div>
+    <a href="{{ url_for('jobs') }}" class="btn btn-outline-navy btn-sm">
+      Explore All Jobs <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  <div class="row g-3">
+    {% for job in top_jobs %}
+      <div class="col-md-6 col-lg-4">
+        <div class="surface-card surface-card-hover p-3 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge-priority" title="Calculated by custom Max Heap">
+              <i class="bi bi-sort-up me-1"></i>Score {{ "%.1f"|format(job.heap_priority or job.priority_score) }}
+            </span>
+            {% if job.is_verified %}
+              <span class="badge-verified"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+            {% else %}
+              <span class="badge-sample">Sample Record</span>
+            {% endif %}
+          </div>
+          <h3 class="h6 fw-bold mb-1">
+            <a href="{{ url_for('job_details', job_id=job.job_id) }}" class="text-decoration-none text-dark">{{ job.title }}</a>
+          </h3>
+          <div class="small text-secondary mb-2">
+            <i class="bi bi-building me-1"></i>{{ job.company }}
+          </div>
+          <div class="small text-secondary d-flex flex-wrap gap-3 mb-3">
+            <span><i class="bi bi-geo-alt me-1 text-success"></i>{{ job.location }}</span>
+            <span><i class="bi bi-cash-stack me-1 text-success"></i>{{ job.salary_min|inr }} - {{ job.salary_max|inr }}</span>
+          </div>
+          <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+            <span class="small text-muted">{{ job.category }}</span>
+            <a href="{{ url_for('job_details', job_id=job.job_id) }}" class="btn btn-sm btn-navy">View Details</a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="surface-card p-4 text-center text-secondary">No job listings loaded yet.</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Skill Development & Verified Government Schemes -->
+<section class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="h4 fw-bold mb-1">Skill Development Programmes</h2>
+            <p class="small text-secondary mb-0">Practical courses indexed by skill name, location &amp; centre.</p>
+          </div>
+          <a href="{{ url_for('training') }}" class="btn btn-outline-navy btn-sm">View All</a>
+        </div>
+        <div class="d-grid gap-3">
+          {% for item in featured_trainings %}
+            <a href="{{ url_for('training_details', program_id=item.program_id) }}" class="surface-card surface-card-hover p-3 text-decoration-none">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <h3 class="h6 fw-bold mb-1 text-dark">{{ item.title }}</h3>
+                  <div class="small text-secondary">
+                    <i class="bi bi-building me-1"></i>{{ item.training_centre }} &middot; {{ item.location }}
+                  </div>
+                </div>
+                <span class="badge bg-success-subtle text-success fw-semibold">{{ item.duration }}</span>
+              </div>
+              <div class="mt-2 d-flex flex-wrap gap-2">
+                <span class="skill-chip">{{ item.skill_name }}</span>
+                <span class="skill-chip">{{ item.mode }}</span>
+                <span class="badge-sample ms-auto">{{ item.fees }}</span>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="h4 fw-bold mb-1">Verified Government Schemes</h2>
+            <p class="small text-secondary mb-0">Direct links to official Government of India portals.</p>
+          </div>
+          <a href="{{ url_for('schemes') }}" class="btn btn-outline-navy btn-sm">View All</a>
+        </div>
+        <div class="d-grid gap-3">
+          {% for scheme in featured_schemes %}
+            <div class="surface-card p-3">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <h3 class="h6 fw-bold mb-0">{{ scheme.name }}</h3>
+                {% if scheme.is_verified %}
+                  <span class="badge-verified flex-shrink-0"><i class="bi bi-patch-check-fill me-1"></i>Verified Official</span>
+                {% else %}
+                  <span class="badge-sample flex-shrink-0">Sample Demo</span>
+                {% endif %}
+              </div>
+              <div class="small text-secondary mb-2">{{ scheme.ministry }}</div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="skill-chip">{{ scheme.short_code }} &middot; {{ scheme.category }}</span>
+                <a href="{{ scheme.official_url }}" target="_blank" rel="noopener" class="small fw-semibold text-success text-decoration-none">
+                  Official Portal <i class="bi bi-box-arrow-up-right ms-1"></i>
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Information Retrieval Architecture (4 Manual ADS Pillars) -->
+<section class="container py-5">
+  <div class="text-center mb-4">
+    <h2 class="h3 fw-bold mb-2">How Our Information Retrieval Engine Works</h2>
+    <p class="text-secondary mx-auto" style="max-width: 65ch;">
+      Every search request is powered by four manually implemented Python data structures — rebuilt automatically whenever administrators add, update, or remove resources.
+    </p>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6 col-lg-3">
+      <div class="surface-card p-4 h-100">
+        <div class="stat-icon stat-icon-green mb-3"><i class="bi bi-diagram-3"></i></div>
+        <h3 class="h6 fw-bold mb-1">Trie (Prefix Tree)</h3>
+        <div class="small text-success fw-semibold mb-2">Time: O(L) prefix lookup</div>
+        <p class="small text-secondary mb-2">Provides instant autocomplete suggestions as users type job titles, skills, or scheme names.</p>
+        <div class="small fw-semibold text-dark">{{ ads_stats.trie.global.total_phrases }} phrases &middot; {{ ads_stats.trie.global.total_nodes }} nodes</div>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="surface-card p-4 h-100">
+        <div class="stat-icon stat-icon-navy mb-3"><i class="bi bi-journal-text"></i></div>
+        <h3 class="h6 fw-bold mb-1">Inverted Index</h3>
+        <div class="small text-success fw-semibold mb-2">Weighted TF-IDF scoring</div>
+        <p class="small text-secondary mb-2">Maps tokenized keywords to resource IDs for accurate multi-keyword retrieval across all tables.</p>
+        <div class="small fw-semibold text-dark">{{ ads_stats.inverted_index.unique_terms }} terms &middot; {{ ads_stats.inverted_index.total_postings }} postings</div>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="surface-card p-4 h-100">
+        <div class="stat-icon stat-icon-green mb-3"><i class="bi bi-grid-3x3-gap"></i></div>
+        <h3 class="h6 fw-bold mb-1">Custom Hash Table</h3>
+        <div class="small text-success fw-semibold mb-2">Average O(1) lookup</div>
+        <p class="small text-secondary mb-2">Polynomial rolling hash with linked-list separate chaining resolves resource records fast by ID.</p>
+        <div class="small fw-semibold text-dark">Load factor {{ ads_stats.hash_table.jobs.load_factor }} &middot; Cap {{ ads_stats.hash_table.jobs.capacity }}</div>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="surface-card p-4 h-100">
+        <div class="stat-icon stat-icon-navy mb-3"><i class="bi bi-bar-chart-steps"></i></div>
+        <h3 class="h6 fw-bold mb-1">Binary Max Heap</h3>
+        <div class="small text-success fw-semibold mb-2">O(log n) extract / O(n) build</div>
+        <p class="small text-secondary mb-2">Prioritizes matching jobs by composite relevance, recency, salary, vacancies, and deadline.</p>
+        <div class="small fw-semibold text-dark">{{ ads_stats.max_heap.jobs.size }} ranked jobs</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

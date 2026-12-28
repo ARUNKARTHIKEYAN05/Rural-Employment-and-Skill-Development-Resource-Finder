@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="container py-5">
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-shield-lock-fill fs-4 text-success"></i>
+        <h1 class="h4 text-white fw-bold mb-0">Administrator Portal</h1>
+      </div>
+      <p class="small mb-0 text-white-50">Restricted access for authorized portal administrators only.</p>
+    </div>
+    <div class="p-4">
+      <form method="post" action="{{ url_for('admin_login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="admin_ident" class="form-label">Admin Username or Email</label>
+          <input type="text" class="form-control" id="admin_ident" name="identifier" required placeholder="admin">
+        </div>
+        <div class="mb-3">
+          <label for="admin_pw" class="form-label">Password</label>
+          <div class="input-group">
+            <input type="password" class="form-control" id="admin_pw" name="password" required placeholder="Enter admin password">
+            <button class="btn btn-outline-secondary" type="button" data-toggle-password="admin_pw" aria-label="Toggle password visibility"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-navy py-2">
+            <i class="bi bi-key-fill me-1"></i>Sign In to Admin Console
+          </button>
+        </div>
+      </form>
+      <div class="text-center small text-secondary mt-3">
+        Not an admin? <a href="{{ url_for('login') }}" class="fw-semibold text-success">User Login</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

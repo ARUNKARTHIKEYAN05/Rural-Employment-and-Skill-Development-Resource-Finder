@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner py-4">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 class="mb-1">Administrator Dashboard</h1>
+      <p class="mb-0">Manage jobs, training programmes, verified schemes, applications, and live ADS search indexes.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_rebuild_index') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-emerald btn-sm px-3">
+        <i class="bi bi-arrow-repeat me-1"></i>Rebuild All ADS Indexes
+      </button>
+    </form>
+  </div>
+</section>
+
+{% include "admin/_nav.html" %}
+
+<section class="container py-4">
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile">
+        <div class="stat-label mb-1">Registered Users</div>
+        <div class="stat-value">{{ counts.total_users }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile">
+        <div class="stat-label mb-1">Active Jobs</div>
+        <div class="stat-value">{{ counts.total_jobs }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile">
+        <div class="stat-label mb-1">Training Courses</div>
+        <div class="stat-value">{{ counts.total_trainings }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile">
+        <div class="stat-label mb-1">Gov. Schemes</div>
+        <div class="stat-value">{{ counts.total_schemes }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile">
+        <div class="stat-label mb-1">Applications</div>
+        <div class="stat-value">{{ counts.total_applications }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="stat-tile border-warning">
+        <div class="stat-label mb-1">Pending Review</div>
+        <div class="stat-value text-warning">{{ counts.pending_applications }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live ADS Index Diagnostics -->
+  <div class="surface-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h5 fw-bold mb-0"><i class="bi bi-cpu text-success me-2"></i>Live ADS Search Engine Health</h2>
+      <span class="small text-secondary">Last rebuilt: <strong>{{ ads_stats.last_rebuilt_at or 'Not yet built' }}</strong></span>
+    </div>
+    <div class="row g-3 small">
+      <div class="col-md-6 col-lg-3">
+        <div class="p-3 rounded-3 bg-light h-100 border">
+          <div class="fw-bold text-dark mb-1">Trie (Prefix Tree)</div>
+          <div>Global phrases: <strong>{{ ads_stats.trie.global.total_phrases }}</strong></div>
+          <div>Total nodes: <strong>{{ ads_stats.trie.global.total_nodes }}</strong></div>
+          <div>Jobs/Training/Schemes: {{ ads_stats.trie.jobs.total_phrases }} / {{ ads_stats.trie.training.total_phrases }} / {{ ads_stats.trie.schemes.total_phrases }}</div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="p-3 rounded-3 bg-light h-100 border">
+          <div class="fw-bold text-dark mb-1">Inverted Index</div>
+          <div>Documents indexed: <strong>{{ ads_stats.inverted_index.total_documents }}</strong></div>
+          <div>Unique keywords: <strong>{{ ads_stats.inverted_index.unique_terms }}</strong></div>
+          <div>Total postings: <strong>{{ ads_stats.inverted_index.total_postings }}</strong></div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="p-3 rounded-3 bg-light h-100 border">
+          <div class="fw-bold text-dark mb-1">Custom Hash Table (Jobs)</div>
+          <div>Size / Capacity: <strong>{{ ads_stats.hash_table.jobs.size }} / {{ ads_stats.hash_table.jobs.capacity }}</strong></div>
+          <div>Load factor: <strong>{{ ads_stats.hash_table.jobs.load_factor }}</strong></div>
+          <div>Collisions / Max chain: <strong>{{ ads_stats.hash_table.jobs.collisions }} / {{ ads_stats.hash_table.jobs.max_chain_length }}</strong></div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="p-3 rounded-3 bg-light h-100 border">
+          <div class="fw-bold text-dark mb-1">Binary Max Heap (Jobs)</div>
+          <div>Heap size: <strong>{{ ads_stats.max_heap.jobs.size }}</strong></div>
+          <div>Top priority: <strong>{{ ads_stats.max_heap.jobs.top_priority }}</strong></div>
+          <div>Root job ID: <strong>#{{ ads_stats.max_heap.jobs.top_item_id }}</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Recent Applications -->
+    <div class="col-lg-6">
+      <div class="surface-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0">Recent Applications</h2>
+          <a href="{{ url_for('admin_applications') }}" class="small fw-semibold text-success">Manage All &rarr;</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-portal align-middle mb-0">
+            <thead>
+              <tr><th>Applicant</th><th>Job</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for app in recent_apps %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ app.applicant_name }}</div>
+                    <div class="small text-secondary">{{ app.applicant_phone }}</div>
+                  </td>
+                  <td class="small">{{ app.job_title }}</td>
+                  <td><span class="badge rounded-pill {{ app.status|status_badge }}">{{ app.status }}</span></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="3" class="text-center text-secondary py-3">No applications submitted yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registered Users -->
+    <div class="col-lg-6">
+      <div class="surface-card p-4 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h5 fw-bold mb-0">Registered Users</h2>
+          <form method="get" action="{{ url_for('admin_dashboard') }}" class="d-flex gap-1">
+            <input type="text" name="user_q" value="{{ user_search }}" class="form-control form-control-sm" placeholder="Search users...">
+            <button type="submit" class="btn btn-sm btn-navy">Go</button>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-portal align-middle mb-0">
+            <thead>
+              <tr><th>User</th><th>Role</th><th>Apps</th></tr>
+            </thead>
+            <tbody>
+              {% for u in users_list %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ u.full_name }}</div>
+                    <div class="small text-secondary">{{ u.email }} &middot; {{ u.location or 'N/A' }}</div>
+                  </td>
+                  <td><span class="badge {% if u.role == 'admin' %}bg-primary{% else %}bg-secondary{% endif %} text-uppercase">{{ u.role }}</span></td>
+                  <td class="small fw-bold">{{ u.application_count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

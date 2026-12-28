@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} | Job Details | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-2">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-white-50">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('jobs') }}" class="text-white-50">Jobs</a></li>
+        <li class="breadcrumb-item active text-white" aria-current="page">{{ job.title }}</li>
+      </ol>
+    </nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <h1 class="mb-1">{{ job.title }}</h1>
+        <p class="mb-0"><i class="bi bi-building me-1"></i>{{ job.company }} &middot; <i class="bi bi-geo-alt ms-2 me-1"></i>{{ job.location }}</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        {% if job.is_verified %}
+          <span class="badge-verified"><i class="bi bi-patch-check-fill me-1"></i>Verified Opportunity</span>
+        {% else %}
+          <span class="badge-sample">Sample Demonstration Record</span>
+        {% endif %}
+        <span class="badge bg-light text-dark border"><i class="bi bi-grid-3x3-gap me-1 text-success"></i>{{ lookup_source }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Left Details Column -->
+    <div class="col-lg-8">
+      <div class="surface-card p-4 mb-4">
+        <div class="row g-3 mb-4 pb-3 border-bottom">
+          <div class="col-6 col-md-3">
+            <div class="small text-secondary">Monthly Salary</div>
+            <div class="fw-bold text-dark">{{ job.salary_min|inr }} - {{ job.salary_max|inr }}</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="small text-secondary">Category</div>
+            <div class="fw-bold text-dark">{{ job.category }}</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="small text-secondary">Employment Type</div>
+            <div class="fw-bold text-dark">{{ job.employment_type }}</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="small text-secondary">Vacancies</div>
+            <div class="fw-bold text-dark">{{ job.vacancies }} positions</div>
+          </div>
+        </div>
+
+        <h2 class="h5 fw-bold mb-2">Job Description</h2>
+        <p class="text-secondary mb-4">{{ job.description }}</p>
+
+        <h2 class="h5 fw-bold mb-2">Eligibility Criteria</h2>
+        <p class="text-secondary mb-4">{{ job.eligibility }}</p>
+
+        <h2 class="h5 fw-bold mb-2">Required Skills</h2>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% for skill in job.skills_required.split(',') %}
+            {% if skill.strip() %}
+              <span class="skill-chip">{{ skill.strip() }}</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="alert alert-light border small mb-0">
+          <i class="bi bi-calendar-event me-1 text-primary"></i>
+          <strong>Application Deadline:</strong> {{ job.deadline.strftime('%d %B %Y') if job.deadline else 'Open' }}
+          &nbsp;|&nbsp;
+          <strong>Data Source:</strong> {{ job.data_source }}
+        </div>
+      </div>
+
+      {% if related_jobs %}
+        <h2 class="h5 fw-bold mb-3">Related Opportunities</h2>
+        <div class="row g-3">
+          {% for rj in related_jobs %}
+            <div class="col-md-4">
+              <a href="{{ url_for('job_details', job_id=rj.job_id) }}" class="surface-card surface-card-hover p-3 d-block text-decoration-none h-100">
+                <div class="fw-bold text-dark small mb-1">{{ rj.title }}</div>
+                <div class="small text-secondary">{{ rj.company }}</div>
+                <div class="small text-success fw-semibold mt-2">{{ rj.location }}</div>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Application Panel -->
+    <div class="col-lg-4">
+      <div class="surface-card p-4 sticky-top" style="top: 90px;">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-send-fill me-2 text-success"></i>Apply for This Job</h2>
+        {% if is_admin %}
+          <div class="alert alert-info small mb-3">
+            You are signed in as Administrator. Use Manage Jobs to edit or remove this record.
+          </div>
+          <a href="{{ url_for('admin_jobs', edit=job.job_id) }}" class="btn btn-navy w-100">Edit in Admin Panel</a>
+        {% elif not is_logged_in %}
+          <p class="small text-secondary mb-3">Please sign in with a registered job seeker account to submit your application and track its status.</p>
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('login') }}" class="btn btn-navy">Log In to Apply</a>
+            <a href="{{ url_for('register') }}" class="btn btn-outline-navy">Create Free Account</a>
+          </div>
+        {% elif has_applied %}
+          <div class="alert alert-success">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>Application Submitted!</strong> You have already applied for this job. Duplicate applications are automatically prevented.
+          </div>
+          <a href="{{ url_for('applications') }}" class="btn btn-emerald w-100">Track Application Status</a>
+        {% else %}
+          <form method="post" action="{{ url_for('apply_job', job_id=job.job_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label for="qualification_summary" class="form-label">Qualification &amp; Key Skills *</label>
+              <input type="text" class="form-control" id="qualification_summary" name="qualification_summary" required
+                     value="{{ (user_profile.qualification or '') ~ ((' | ' ~ user_profile.skills) if user_profile.skills else '') }}"
+                     placeholder="e.g., MCA Graduate | Python, Flask">
+            </div>
+            <div class="mb-3">
+              <label for="cover_note" class="form-label">Brief Cover Note</label>
+              <textarea class="form-control" id="cover_note" name="cover_note" rows="4"
+                        placeholder="Mention your relevant experience, readiness to relocate, or training certificates."></textarea>
+            </div>
+            <button type="submit" class="btn btn-emerald w-100 py-2">
+              <i class="bi bi-check2-circle me-1"></i>Submit Application
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

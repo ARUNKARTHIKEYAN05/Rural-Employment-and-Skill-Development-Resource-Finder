@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Manage Applications | Admin | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner py-4">
+  <div class="container">
+    <h1 class="mb-1">Manage Job Applications</h1>
+    <p class="mb-0">Review applicant details, filter by status, and update application decisions.</p>
+  </div>
+</section>
+
+{% include "admin/_nav.html" %}
+
+<section class="container py-4">
+  <div class="surface-card p-3 mb-4">
+    <form method="get" action="{{ url_for('admin_applications') }}" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">Search Applicant or Job</label>
+        <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Applicant name, job title, or company...">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Filter by Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-navy flex-grow-1">Apply</button>
+        <a href="{{ url_for('admin_applications') }}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="surface-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-portal align-middle mb-0">
+        <thead>
+          <tr><th>ID</th><th>Applicant</th><th>Job Opportunity</th><th>Applied</th><th>Current Status</th><th>Update Status</th></tr>
+        </thead>
+        <tbody>
+          {% for app in applications %}
+            <tr>
+              <td class="small text-secondary">#{{ app.application_id }}</td>
+              <td>
+                <div class="fw-bold">{{ app.applicant_name }}</div>
+                <div class="small text-secondary">{{ app.applicant_email }} &middot; {{ app.applicant_phone }}</div>
+                {% if app.qualification_summary %}
+                  <div class="small text-muted mt-1">{{ app.qualification_summary }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div class="fw-semibold">{{ app.job_title }}</div>
+                <div class="small text-secondary">{{ app.company }} &middot; {{ app.job_location }}</div>
+              </td>
+              <td class="small text-secondary">{{ app.applied_at.strftime('%d %b %Y') if app.applied_at else '' }}</td>
+              <td><span class="badge rounded-pill {{ app.status|status_badge }}">{{ app.status }}</span></td>
+              <td style="min-width: 260px;">
+                <form method="post" action="{{ url_for('admin_applications') }}" class="d-grid gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="application_id" value="{{ app.application_id }}">
+                  <div class="input-group input-group-sm">
+                    <select name="status" class="form-select">
+                      {% for st in statuses %}
+                        <option value="{{ st }}" {% if app.status == st %}selected{% endif %}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-emerald">Save</button>
+                  </div>
+                  <input type="text" name="admin_remarks" class="form-control form-control-sm" value="{{ app.admin_remarks or '' }}" placeholder="Optional remarks...">
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-center py-4 text-secondary">No applications match your filter criteria.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+<div class="admin-subnav">
+  <div class="container">
+    <ul class="nav nav-underline flex-nowrap overflow-auto">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2 me-1"></i>Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_jobs' %}active{% endif %}" href="{{ url_for('admin_jobs') }}">
+          <i class="bi bi-briefcase me-1"></i>Manage Jobs
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_training' %}active{% endif %}" href="{{ url_for('admin_training') }}">
+          <i class="bi bi-mortarboard me-1"></i>Manage Training
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_schemes' %}active{% endif %}" href="{{ url_for('admin_schemes') }}">
+          <i class="bi bi-bank2 me-1"></i>Manage Schemes
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin_applications' %}active{% endif %}" href="{{ url_for('admin_applications') }}">
+          <i class="bi bi-file-earmark-check me-1"></i>Applications
+        </a>
+      </li>
+    </ul>
+  </div>
+</div>

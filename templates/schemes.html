@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Government Employment Schemes | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <h1 class="mb-1"><i class="bi bi-bank2 me-2"></i>Government Employment Schemes</h1>
+    <p class="mb-0">
+      Verified official Government of India employment, livelihood, and skill schemes are clearly tagged separately from sample academic records.
+    </p>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <span class="badge-verified"><i class="bi bi-patch-check-fill me-1"></i>{{ verified_count }} Verified Official Schemes</span>
+    <span class="badge-sample"><i class="bi bi-info-circle me-1"></i>{{ sample_count }} Sample Demo Record(s)</span>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="surface-card p-3 p-md-4 mb-4">
+    <form method="get" action="{{ url_for('schemes') }}">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5 autocomplete-wrapper">
+          <label for="scheme_q" class="form-label">Search Schemes by Keyword</label>
+          <input type="text" class="form-control" id="scheme_q" name="q" value="{{ query }}"
+                 placeholder="e.g., MGNREGA, PMKVY, artisan loan, subsidy" autocomplete="off" data-autocomplete-scope="schemes">
+        </div>
+        <div class="col-md-3">
+          <label for="scheme_cat" class="form-label">Category</label>
+          <select class="form-select" id="scheme_cat" name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="scheme_src" class="form-label">Record Type</label>
+          <select class="form-select" id="scheme_src" name="source">
+            <option value="all" {% if selected_source == 'all' %}selected{% endif %}>All</option>
+            <option value="verified" {% if selected_source == 'verified' %}selected{% endif %}>Verified Official</option>
+            <option value="sample" {% if selected_source == 'sample' %}selected{% endif %}>Sample Demo</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-emerald"><i class="bi bi-search me-1"></i>Search</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="small text-secondary mb-3">
+    Retrieved <strong>{{ schemes|length }}</strong> scheme(s) in <strong>{{ trace.elapsed_ms }} ms</strong> via Inverted Index &amp; Hash Table.
+  </div>
+
+  <div class="d-grid gap-3">
+    {% for scheme in schemes %}
+      <article class="surface-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="badge bg-navy-100 text-dark border fw-bold" style="background: #e8eef6;">{{ scheme.short_code }}</span>
+              <span class="skill-chip">{{ scheme.category }}</span>
+              {% if scheme.is_verified %}
+                <span class="badge-verified"><i class="bi bi-patch-check-fill me-1"></i>Verified Official Government Scheme</span>
+              {% else %}
+                <span class="badge-sample"><i class="bi bi-flask me-1"></i>Sample Demonstration Record (Not Official)</span>
+              {% endif %}
+            </div>
+            <h2 class="h5 fw-bold mb-0">{{ scheme.name }}</h2>
+            <div class="small text-secondary">{{ scheme.ministry }}</div>
+          </div>
+          <a href="{{ scheme.official_url }}" target="_blank" rel="noopener" class="btn {% if scheme.is_verified %}btn-emerald{% else %}btn-outline-secondary{% endif %} btn-sm">
+            {% if scheme.is_verified %}Official Website{% else %}Reference Link{% endif %}
+            <i class="bi bi-box-arrow-up-right ms-1"></i>
+          </a>
+        </div>
+
+        <p class="small text-secondary mb-3">{{ scheme.description }}</p>
+
+        <div class="row g-3 small">
+          <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-light h-100">
+              <div class="fw-bold text-dark mb-1"><i class="bi bi-person-check text-success me-1"></i>Eligibility</div>
+              <div class="text-secondary">{{ scheme.eligibility }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-light h-100">
+              <div class="fw-bold text-dark mb-1"><i class="bi bi-gift text-success me-1"></i>Key Benefits</div>
+              <div class="text-secondary">{{ scheme.benefits }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-light h-100">
+              <div class="fw-bold text-dark mb-1"><i class="bi bi-check2-square text-primary me-1"></i>How to Apply</div>
+              <div class="text-secondary">{{ scheme.how_to_apply }}</div>
+            </div>
+          </div>
+        </div>
+
+        {% if scheme.last_verified_date %}
+          <div class="small text-muted mt-3">
+            <i class="bi bi-shield-check text-success me-1"></i>
+            Official link verified: {{ scheme.last_verified_date.strftime('%d %b %Y') }}
+          </div>
+        {% endif %}
+      </article>
+    {% else %}
+      <div class="surface-card p-5 text-center">
+        <h2 class="h5 fw-bold">No matching government schemes found</h2>
+        <a href="{{ url_for('schemes') }}" class="btn btn-navy mt-2">View All Schemes</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

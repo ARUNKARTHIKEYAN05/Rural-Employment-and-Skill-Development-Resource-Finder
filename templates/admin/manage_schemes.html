@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Manage Government Schemes | Admin | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner py-4">
+  <div class="container">
+    <h1 class="mb-1">Manage Government Schemes</h1>
+    <p class="mb-0">Maintain verified official schemes and clearly tag any illustrative sample records.</p>
+  </div>
+</section>
+
+{% include "admin/_nav.html" %}
+
+<section class="container py-4">
+  <div class="surface-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">{% if edit_scheme %}Edit Scheme #{{ edit_scheme.scheme_id }}{% else %}Add Government Scheme{% endif %}</h2>
+      {% if edit_scheme %}<a href="{{ url_for('admin_schemes') }}" class="btn btn-sm btn-outline-secondary">Cancel Edit</a>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('admin_schemes') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="{% if edit_scheme %}update{% else %}create{% endif %}">
+      {% if edit_scheme %}<input type="hidden" name="scheme_id" value="{{ edit_scheme.scheme_id }}">{% endif %}
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label">Scheme Name *</label>
+          <input type="text" class="form-control" name="name" required value="{{ edit_scheme.name if edit_scheme else '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Short Code *</label>
+          <input type="text" class="form-control" name="short_code" required value="{{ edit_scheme.short_code if edit_scheme else '' }}" placeholder="e.g., PMKVY 4.0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Category *</label>
+          <input type="text" class="form-control" name="category" required value="{{ edit_scheme.category if edit_scheme else '' }}" placeholder="Skill Development">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Ministry / Implementing Body *</label>
+          <input type="text" class="form-control" name="ministry" required value="{{ edit_scheme.ministry if edit_scheme else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Official Website URL *</label>
+          <input type="url" class="form-control" name="official_url" required value="{{ edit_scheme.official_url if edit_scheme else '' }}" placeholder="https://...">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Verified Date</label>
+          <input type="date" class="form-control" name="last_verified_date" value="{{ edit_scheme.last_verified_date.strftime('%Y-%m-%d') if edit_scheme and edit_scheme.last_verified_date else '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Description *</label>
+          <textarea class="form-control" name="description" rows="2" required>{{ edit_scheme.description if edit_scheme else '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Eligibility *</label>
+          <textarea class="form-control" name="eligibility" rows="2" required>{{ edit_scheme.eligibility if edit_scheme else '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Key Benefits *</label>
+          <textarea class="form-control" name="benefits" rows="2" required>{{ edit_scheme.benefits if edit_scheme else '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">How to Apply *</label>
+          <textarea class="form-control" name="how_to_apply" rows="2" required>{{ edit_scheme.how_to_apply if edit_scheme else '' }}</textarea>
+        </div>
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="d-flex gap-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="s_verified" name="is_verified" value="1" {% if not edit_scheme or edit_scheme.is_verified %}checked{% endif %}>
+              <label class="form-check-label small" for="s_verified">Verified Official Government Scheme</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="s_active" name="is_active" value="1" {% if not edit_scheme or edit_scheme.is_active %}checked{% endif %}>
+              <label class="form-check-label small" for="s_active">Active / Visible</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald px-4">
+            <i class="bi bi-save me-1"></i>{% if edit_scheme %}Update Scheme{% else %}Add Scheme{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="surface-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 class="h6 fw-bold mb-0">All Schemes ({{ schemes|length }})</h2>
+      <form method="get" action="{{ url_for('admin_schemes') }}" class="d-flex gap-2">
+        <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Filter schemes...">
+        <button type="submit" class="btn btn-sm btn-navy">Search</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-portal align-middle mb-0">
+        <thead><tr><th>Code</th><th>Scheme Name</th><th>Category</th><th>Source</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for s in schemes %}
+            <tr>
+              <td class="fw-bold small">{{ s.short_code }}</td>
+              <td>
+                <div class="fw-bold">{{ s.name }}</div>
+                <div class="small text-secondary">{{ s.ministry }}</div>
+              </td>
+              <td class="small">{{ s.category }}</td>
+              <td>
+                {% if s.is_verified %}
+                  <span class="badge-verified">Verified Official</span>
+                {% else %}
+                  <span class="badge-sample">Sample Demo</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('admin_schemes', edit=s.scheme_id) }}" class="btn btn-sm btn-outline-navy"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('admin_schemes') }}" data-confirm="Delete scheme '{{ s.name }}'?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="scheme_id" value="{{ s.scheme_id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

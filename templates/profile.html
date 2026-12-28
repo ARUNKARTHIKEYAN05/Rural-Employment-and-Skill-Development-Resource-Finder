@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}My Profile | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <h1 class="mb-1">Profile &amp; Account Settings</h1>
+    <p class="mb-0">Keep your location, qualification, and skills updated for accurate resource matching.</p>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="surface-card p-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-lines-fill me-2 text-success"></i>Personal Information</h2>
+        <form method="post" action="{{ url_for('profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="profile">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Username</label>
+              <input type="text" class="form-control bg-light" value="{{ user.username }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control bg-light" value="{{ user.email }}" readonly>
+            </div>
+            <div class="col-md-6">
+              <label for="full_name" class="form-label">Full Name *</label>
+              <input type="text" class="form-control" id="full_name" name="full_name" required value="{{ user.full_name }}">
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Mobile Number *</label>
+              <input type="tel" class="form-control" id="phone" name="phone" required value="{{ user.phone }}">
+            </div>
+            <div class="col-md-6">
+              <label for="location" class="form-label">Location (District / State)</label>
+              <input type="text" class="form-control" id="location" name="location" value="{{ user.location or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label for="qualification" class="form-label">Highest Qualification</label>
+              <input type="text" class="form-control" id="qualification" name="qualification" value="{{ user.qualification or '' }}">
+            </div>
+            <div class="col-12">
+              <label for="skills" class="form-label">Skills (comma-separated)</label>
+              <textarea class="form-control" id="skills" name="skills" rows="3" placeholder="e.g., Python, Flask, Solar Installation, Tally">{{ user.skills or '' }}</textarea>
+            </div>
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="btn btn-emerald px-4"><i class="bi bi-save me-1"></i>Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="surface-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-key me-2 text-navy"></i>Change Password</h2>
+        <form method="post" action="{{ url_for('profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="password">
+          <div class="mb-3">
+            <label for="current_password" class="form-label">Current Password</label>
+            <input type="password" class="form-control" id="current_password" name="current_password" required>
+          </div>
+          <div class="mb-3">
+            <label for="new_password" class="form-label">New Password (min 6 chars)</label>
+            <input type="password" class="form-control" id="new_password" name="new_password" required>
+          </div>
+          <div class="mb-3">
+            <label for="confirm_password" class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+          </div>
+          <button type="submit" class="btn btn-navy w-100"><i class="bi bi-shield-check me-1"></i>Update Password</button>
+        </form>
+      </div>
+      <div class="surface-card p-4">
+        <div class="small text-secondary mb-1">Account Role</div>
+        <span class="badge bg-primary text-uppercase mb-2">{{ user.role }}</span>
+        <div class="small text-secondary">Member since {{ user.created_at.strftime('%d %B %Y') if user.created_at else 'N/A' }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

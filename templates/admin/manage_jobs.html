@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Manage Jobs | Admin | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner py-4">
+  <div class="container">
+    <h1 class="mb-1">Manage Job Opportunities</h1>
+    <p class="mb-0">Adding, editing, or deleting a job automatically rebuilds the Trie, Inverted Index, Hash Table, and Max Heap.</p>
+  </div>
+</section>
+
+{% include "admin/_nav.html" %}
+
+<section class="container py-4">
+  <!-- Create / Edit Job Form -->
+  <div class="surface-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">
+        {% if edit_job %}<i class="bi bi-pencil-square me-2 text-warning"></i>Edit Job #{{ edit_job.job_id }}{% else %}<i class="bi bi-plus-circle me-2 text-success"></i>Add New Job Opportunity{% endif %}
+      </h2>
+      {% if edit_job %}
+        <a href="{{ url_for('admin_jobs') }}" class="btn btn-sm btn-outline-secondary">Cancel Edit</a>
+      {% endif %}
+    </div>
+
+    <form method="post" action="{{ url_for('admin_jobs') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="{% if edit_job %}update{% else %}create{% endif %}">
+      {% if edit_job %}<input type="hidden" name="job_id" value="{{ edit_job.job_id }}">{% endif %}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Job Title *</label>
+          <input type="text" class="form-control" name="title" required value="{{ edit_job.title if edit_job else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Company / Employer *</label>
+          <input type="text" class="form-control" name="company" required value="{{ edit_job.company if edit_job else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Category *</label>
+          <input type="text" class="form-control" name="category" required value="{{ edit_job.category if edit_job else '' }}" placeholder="e.g., IT & Software">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Location *</label>
+          <input type="text" class="form-control" name="location" required value="{{ edit_job.location if edit_job else '' }}" placeholder="District, State">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Min Salary (₹) *</label>
+          <input type="number" class="form-control" name="salary_min" required min="0" value="{{ edit_job.salary_min|int if edit_job else 12000 }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Max Salary (₹) *</label>
+          <input type="number" class="form-control" name="salary_max" required min="0" value="{{ edit_job.salary_max|int if edit_job else 22000 }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Type *</label>
+          <select class="form-select" name="employment_type">
+            {% for et in employment_types %}
+              <option value="{{ et }}" {% if edit_job and edit_job.employment_type == et %}selected{% endif %}>{{ et }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Vacancies *</label>
+          <input type="number" class="form-control" name="vacancies" min="1" required value="{{ edit_job.vacancies if edit_job else 1 }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Application Deadline *</label>
+          <input type="date" class="form-control" name="deadline" required value="{{ edit_job.deadline.strftime('%Y-%m-%d') if edit_job and edit_job.deadline else '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Priority Score (0-100)</label>
+          <input type="number" class="form-control" name="priority_score" min="0" max="100" step="0.1" value="{{ edit_job.priority_score if edit_job else 75 }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Required Skills (comma-separated)</label>
+          <input type="text" class="form-control" name="skills_required" value="{{ edit_job.skills_required if edit_job else '' }}" placeholder="Python, SQL, Flask">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Eligibility Criteria *</label>
+          <textarea class="form-control" name="eligibility" rows="2" required>{{ edit_job.eligibility if edit_job else '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Job Description *</label>
+          <textarea class="form-control" name="description" rows="2" required>{{ edit_job.description if edit_job else '' }}</textarea>
+        </div>
+        <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex gap-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="job_verified" name="is_verified" value="1" {% if edit_job and edit_job.is_verified %}checked{% endif %}>
+              <label class="form-check-label small" for="job_verified">Mark as Verified Official Opportunity</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="job_active" name="is_active" value="1" {% if not edit_job or edit_job.is_active %}checked{% endif %}>
+              <label class="form-check-label small" for="job_active">Active / Visible</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald px-4">
+            <i class="bi bi-save me-1"></i>{% if edit_job %}Update Job &amp; Rebuild Index{% else %}Add Job &amp; Rebuild Index{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Search + Table -->
+  <div class="surface-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 class="h6 fw-bold mb-0">All Jobs ({{ jobs|length }})</h2>
+      <form method="get" action="{{ url_for('admin_jobs') }}" class="d-flex gap-2">
+        <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Filter jobs...">
+        <button type="submit" class="btn btn-sm btn-navy">Search</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-portal align-middle mb-0">
+        <thead>
+          <tr><th>ID</th><th>Job Title</th><th>Location</th><th>Salary</th><th>Priority</th><th>Deadline</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+            <tr>
+              <td class="small text-secondary">#{{ job.job_id }}</td>
+              <td>
+                <div class="fw-bold">{{ job.title }}</div>
+                <div class="small text-secondary">{{ job.company }} &middot; {{ job.category }}</div>
+              </td>
+              <td class="small">{{ job.location }}</td>
+              <td class="small">{{ job.salary_min|inr }} - {{ job.salary_max|inr }}</td>
+              <td><span class="badge-priority">{{ job.priority_score }}</span></td>
+              <td class="small">{{ job.deadline.strftime('%d %b %Y') if job.deadline else '—' }}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('admin_jobs', edit=job.job_id) }}" class="btn btn-sm btn-outline-navy"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('admin_jobs') }}" data-confirm="Delete job '{{ job.title }}'? This will also remove associated applications.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="job_id" value="{{ job.job_id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

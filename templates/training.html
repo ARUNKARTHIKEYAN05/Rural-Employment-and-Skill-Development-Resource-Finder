@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Skill Development Programmes | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <h1 class="mb-1"><i class="bi bi-mortarboard me-2"></i>Skill Development Programmes</h1>
+    <p class="mb-0">Find hands-on vocational and digital training courses indexed by skill name, location, and training centre.</p>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="surface-card p-3 p-md-4 mb-4">
+    <form method="get" action="{{ url_for('training') }}">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4 autocomplete-wrapper">
+          <label for="train_q" class="form-label">Skill / Course Name</label>
+          <input type="text" class="form-control" id="train_q" name="q" value="{{ query }}"
+                 placeholder="e.g., Python, Solar, Tailoring" autocomplete="off" data-autocomplete-scope="training">
+        </div>
+        <div class="col-md-3">
+          <label for="train_location" class="form-label">Location</label>
+          <select class="form-select" id="train_location" name="location">
+            <option value="">All Locations</option>
+            {% for loc in filters.locations %}
+              <option value="{{ loc }}" {% if selected_location == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="train_centre" class="form-label">Training Centre</label>
+          <select class="form-select" id="train_centre" name="centre">
+            <option value="">All Centres</option>
+            {% for c in filters.centres %}
+              <option value="{{ c }}" {% if selected_centre == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-emerald"><i class="bi bi-search me-1"></i>Search</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 small text-secondary">
+    <span>Showing <strong>{{ programs|length }}</strong> training programme(s) retrieved in <strong>{{ trace.elapsed_ms }} ms</strong> via Inverted Index &amp; Hash Table ({{ trace.hash_table_lookups }} lookups).</span>
+    {% if query or selected_location or selected_centre %}
+      <a href="{{ url_for('training') }}" class="text-danger fw-semibold">Reset Filters</a>
+    {% endif %}
+  </div>
+
+  {% if programs %}
+    <div class="row g-3">
+      {% for item in programs %}
+        <div class="col-md-6 col-lg-4">
+          <div class="surface-card surface-card-hover p-3 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge bg-success-subtle text-success fw-semibold">{{ item.duration }} &middot; {{ item.mode }}</span>
+              {% if item.is_verified %}
+                <span class="badge-verified">Verified</span>
+              {% else %}
+                <span class="badge-sample">Sample</span>
+              {% endif %}
+            </div>
+            <h2 class="h6 fw-bold mb-1">
+              <a href="{{ url_for('training_details', program_id=item.program_id) }}" class="text-decoration-none text-dark">{{ item.title }}</a>
+            </h2>
+            <div class="small text-secondary mb-2"><i class="bi bi-building me-1"></i>{{ item.training_centre }}</div>
+            <p class="small text-muted mb-3">{{ item.description[:120] }}{% if item.description|length > 120 %}...{% endif %}</p>
+            <div class="small text-secondary d-grid gap-1 mb-3">
+              <span><i class="bi bi-tools me-1 text-success"></i>Skill: <strong>{{ item.skill_name }}</strong></span>
+              <span><i class="bi bi-geo-alt me-1 text-success"></i>{{ item.location }}</span>
+              <span><i class="bi bi-tag me-1 text-primary"></i>Fees: {{ item.fees }}</span>
+            </div>
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+              <span class="small text-muted">ID #{{ item.program_id }}</span>
+              <a href="{{ url_for('training_details', program_id=item.program_id) }}" class="btn btn-sm btn-navy">View Details</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="surface-card p-5 text-center">
+      <h2 class="h5 fw-bold">No matching training programmes</h2>
+      <p class="text-secondary mb-3">Try another skill name or clear location/centre filters.</p>
+      <a href="{{ url_for('training') }}" class="btn btn-navy">View All Programmes</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Manage Training Programmes | Admin | RuralFinder{% endblock %}
+
+{% block content %}
+<section class="page-banner py-4">
+  <div class="container">
+    <h1 class="mb-1">Manage Skill Development Programmes</h1>
+    <p class="mb-0">Add, edit, or remove training courses. All ADS indexes update automatically after every change.</p>
+  </div>
+</section>
+
+{% include "admin/_nav.html" %}
+
+<section class="container py-4">
+  <div class="surface-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">
+        {% if edit_program %}Edit Programme #{{ edit_program.program_id }}{% else %}Add New Training Programme{% endif %}
+      </h2>
+      {% if edit_program %}<a href="{{ url_for('admin_training') }}" class="btn btn-sm btn-outline-secondary">Cancel Edit</a>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('admin_training') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="{% if edit_program %}update{% else %}create{% endif %}">
+      {% if edit_program %}<input type="hidden" name="program_id" value="{{ edit_program.program_id }}">{% endif %}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Programme Title *</label>
+          <input type="text" class="form-control" name="title" required value="{{ edit_program.title if edit_program else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Skill Name *</label>
+          <input type="text" class="form-control" name="skill_name" required value="{{ edit_program.skill_name if edit_program else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Training Centre *</label>
+          <input type="text" class="form-control" name="training_centre" required value="{{ edit_program.training_centre if edit_program else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Location *</label>
+          <input type="text" class="form-control" name="location" required value="{{ edit_program.location if edit_program else '' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Duration *</label>
+          <input type="text" class="form-control" name="duration" required value="{{ edit_program.duration if edit_program else '' }}" placeholder="8 Weeks">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Mode *</label>
+          <select class="form-select" name="mode">
+            {% for m in modes %}
+              <option value="{{ m }}" {% if edit_program and edit_program.mode == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Fees</label>
+          <input type="text" class="form-control" name="fees" value="{{ edit_program.fees if edit_program else 'Free' }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Start Date</label>
+          <input type="date" class="form-control" name="start_date" value="{{ edit_program.start_date.strftime('%Y-%m-%d') if edit_program and edit_program.start_date else '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Certification</label>
+          <input type="text" class="form-control" name="certification" value="{{ edit_program.certification if edit_program else '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Reference / Official URL</label>
+          <input type="url" class="form-control" name="official_link" value="{{ edit_program.official_link if edit_program else '' }}" placeholder="https://...">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Eligibility Requirements *</label>
+          <textarea class="form-control" name="eligibility" rows="2" required>{{ edit_program.eligibility if edit_program else '' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Programme Description *</label>
+          <textarea class="form-control" name="description" rows="2" required>{{ edit_program.description if edit_program else '' }}</textarea>
+        </div>
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="d-flex gap-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="t_verified" name="is_verified" value="1" {% if edit_program and edit_program.is_verified %}checked{% endif %}>
+              <label class="form-check-label small" for="t_verified">Verified Official Centre</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="t_active" name="is_active" value="1" {% if not edit_program or edit_program.is_active %}checked{% endif %}>
+              <label class="form-check-label small" for="t_active">Active / Visible</label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald px-4">
+            <i class="bi bi-save me-1"></i>{% if edit_program %}Update Programme{% else %}Add Programme{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="surface-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 class="h6 fw-bold mb-0">All Programmes ({{ programs|length }})</h2>
+      <form method="get" action="{{ url_for('admin_training') }}" class="d-flex gap-2">
+        <input type="text" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="Filter programmes...">
+        <button type="submit" class="btn btn-sm btn-navy">Search</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-portal align-middle mb-0">
+        <thead><tr><th>ID</th><th>Title</th><th>Skill</th><th>Centre &amp; Location</th><th>Duration</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for p in programs %}
+            <tr>
+              <td class="small text-secondary">#{{ p.program_id }}</td>
+              <td class="fw-bold">{{ p.title }}</td>
+              <td class="small">{{ p.skill_name }}</td>
+              <td class="small">{{ p.training_centre }}<br><span class="text-secondary">{{ p.location }}</span></td>
+              <td class="small">{{ p.duration }} ({{ p.mode }})</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('admin_training', edit=p.program_id) }}" class="btn btn-sm btn-outline-navy"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('admin_training') }}" data-confirm="Delete training programme '{{ p.title }}'?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="program_id" value="{{ p.program_id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
